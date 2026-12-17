@@ -10,13 +10,15 @@
 <style>
 :root{--f:Nunito,system-ui,-apple-system,"Segoe UI",sans-serif;--bg:#fffaea;--dot:#f8e2b0;--ink:#2e2833;--mute:#6b625f;--line:#e8e1d9;--edge:#e8e1d9;--acc:#2e2833;--acc-d:#4a4350;--hand:'Shantell Sans','Comic Sans MS',cursive;
   --shadow:0 2px 10px rgba(46,40,51,.08);--ease:cubic-bezier(.22,1,.36,1);}
+/* one design pixel: grows on big screens so the board, notes and icons scale together */
+:root{--u:clamp(1px,min(100vh/850,100vw/1200),1.4px)}
 *{box-sizing:border-box;margin:0}
 html{min-height:100%}
 
 body{background:var(--bg);color:var(--ink);font:400 16px/1.5 Nunito,system-ui,sans-serif;overflow-x:hidden;min-height:100vh;display:flex;flex-direction:column}
 button{font:inherit;color:inherit;cursor:pointer}
 button:focus-visible,input:focus-visible,a:focus-visible{outline:3px solid var(--acc);outline-offset:2px}
-.wrap{width:min(1328px,92vw);margin:0 auto}
+.wrap{width:min(calc(1328*var(--u)),92vw);margin:0 auto}
 header{display:flex;justify-content:space-between;align-items:center;gap:16px;padding:24px 0 0}
 header h1{font:900 24px var(--f);letter-spacing:-.01em}
 .brand{color:inherit;text-decoration:none;display:flex;align-items:center;gap:10px}
@@ -86,13 +88,20 @@ section.on{display:block}
 
 /* board */
 .board{position:relative;height:380px;margin-top:28px}
+/* check-in screen: the board takes whatever height is left over */
+body:has(#turn.on) .wrap,body:has(#forecast.on) .wrap{flex:1;display:flex;flex-direction:column}
+#turn.on{flex:1;display:flex;flex-direction:column;padding-bottom:28px}
+#turn .board{flex:1 0 380px;height:auto;max-height:max(380px,60vw)}
+#turn .big{font-size:clamp(34px,3.8vw,calc(50*var(--u)))}
+#turn .note,#drag .note{width:calc(108*var(--u));height:calc(78*var(--u));font-size:calc(17*var(--u));padding:calc(19*var(--u)) 4px 3px}
+#turn .note::before,#drag .note::before{height:calc(16*var(--u))}
 .cols{position:absolute;inset:0;display:grid;grid-template-columns:repeat(5,minmax(0,1fr));border-radius:28px;overflow:hidden;box-shadow:0 6px 22px rgba(150,100,30,.12)}
 .cols>div{display:flex;flex-direction:column;align-items:center;padding-top:14px}
-.cols .ic{width:100px;height:100px}
-.cols b{font:800 18px var(--f)}
+.cols .ic{width:calc(100*var(--u));height:calc(100*var(--u))}
+.cols b{font:800 calc(18*var(--u)) var(--f)}
 .notes{position:absolute;inset:0}
-.notes .note{position:absolute;transform:translateX(-50%) rotate(var(--r,0deg))}
-#tray{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:44px;min-height:112px;flex-wrap:wrap}
+.notes .note{position:absolute;transform:translate(-50%,-50%) rotate(var(--r,0deg))}
+#tray{display:flex;justify-content:center;align-items:center;gap:22px;margin-top:calc(36*var(--u));min-height:calc(100*var(--u));flex-wrap:wrap}
 #tray .note{cursor:pointer}
 #tray .note.now{transform:rotate(var(--r,0deg)) translateY(-8px) scale(1.08);z-index:2}
 #hint{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:4px 10px;min-height:44px;margin-top:20px;font-size:16px}
@@ -105,36 +114,40 @@ section.on{display:block}
 .toast.on{opacity:1}
 
 /* forecast: a band in the team's weather colour fades in, the GIF overlaps its bottom edge */
-#forecast{padding-bottom:48px}
-.band{margin:20px calc(50% - 50vw) 0;padding:16px 20px 132px;text-align:center;background:var(--bg);transition:background-color .9s var(--ease)}
+/* one full screen: the GIF takes whatever height is left over. --s shrinks on short screens, grows on big ones */
+#forecast{--s:clamp(.75px,min(100vh/900,100vw/1100),1.4px);padding-bottom:calc(28*var(--s))}
+#forecast.on{flex:1;display:flex;flex-direction:column}
+.band{margin:calc(20*var(--s)) calc(50% - 50vw) 0;padding:calc(14*var(--s)) 20px calc(130*var(--s));text-align:center;background:var(--bg);transition:background-color .9s var(--ease)}
 .band>*{opacity:0;transform:translateY(12px);transition:opacity .5s .35s var(--ease),transform .5s .35s var(--ease)}
 .band.in>*{opacity:1;transform:none}
-.band .ic{width:68px;height:68px;margin:0 auto}
-.band h2{font:900 clamp(40px,4.6vw,64px)/1.02 var(--f);letter-spacing:-.03em;margin-top:4px}
-#fcSub{font:700 18px var(--f);margin-top:8px}
-.fcw{width:min(860px,100%);margin:0 auto}
-#forecast .gif{margin-top:-112px;height:clamp(260px,36vh,420px)}
+.band .ic{width:calc(68*var(--s));height:calc(68*var(--s));margin:0 auto}
+.band h2{font:900 clamp(36px,4.6vw,calc(64*var(--s)))/1.02 var(--f);letter-spacing:-.03em;margin-top:4px}
+#fcSub{font:700 max(16px,calc(18*var(--s))) var(--f);margin-top:calc(6*var(--s))}
+.fcw{width:min(calc(860*var(--s)),100%);margin:0 auto;flex:1;display:flex;flex-direction:column}
+.gifbox{flex:1 0 240px;margin-top:calc(-112*var(--s));container-type:size}
+/* the frame takes the GIF's own shape (--r = width / height), square until it loads */
+#forecast .gif{--r:1;--h:min(100cqh,100cqw/var(--r));margin:0 auto;height:var(--h);width:calc(var(--h)*var(--r))}
 #forecast .gif .another{position:absolute;top:12px;right:12px;z-index:3;border:0;border-radius:8px;padding:5px 10px;background:rgba(255,255,255,.14);color:#fff;font:800 14px var(--f);transition:background-color .15s var(--ease)}
 #forecast .gif .another:hover{background:rgba(255,255,255,.26)}
-.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:20px;border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
-.strip>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:8px 4px}
+.strip{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));margin-top:calc(18*var(--s));border-top:1.5px solid var(--line);border-bottom:1.5px solid var(--line)}
+.strip>div{display:flex;flex-direction:column;align-items:center;gap:3px;padding:calc(8*var(--s)) 4px}
 .strip>div+div{border-left:1.5px solid var(--line)}
-.strip svg{width:36px;height:36px}
+.strip svg{width:calc(36*var(--s));height:calc(36*var(--s))}
 .strip span{font:700 14px var(--f);color:var(--mute);text-align:center}
 .strip .dots{display:flex;flex-wrap:wrap;justify-content:center;gap:5px;min-height:12px;max-width:90px}
 .strip .dots i{width:12px;height:12px;border-radius:50%;background:var(--ink)}
-#fcNote{text-align:center;max-width:60ch;margin:14px auto 0}
-#forecast .row{margin-top:16px;gap:24px}
+#fcNote{text-align:center;max-width:60ch;margin:calc(12*var(--s)) auto 0}
+#forecast .row{margin-top:calc(14*var(--s));gap:24px}
 .gif{position:relative;height:450px;border-radius:22px;background:var(--ink);overflow:hidden;display:flex;align-items:center;justify-content:center}
 .gif img{width:100%;height:100%;object-fit:cover}
 .cap{position:absolute;left:0;right:0;bottom:16px;padding:0 16px;text-align:center;color:#fff;font:400 30px/1.1 Anton,Impact,sans-serif;text-transform:uppercase;letter-spacing:.5px;-webkit-text-stroke:1.5px #000;paint-order:stroke fill;text-shadow:0 2px 0 #000}
-.anim{width:220px;height:220px}
+.anim{width:min(50cqh,60cqw);height:min(50cqh,60cqw)}
 .bounce{animation:bounce .8s ease-in-out infinite alternate}
 @keyframes bounce{to{transform:translateY(-30px) scale(1.04,.96)}}
 .sway{animation:sway 2.2s ease-in-out infinite alternate}
 @keyframes sway{from{transform:rotate(-5deg)}to{transform:rotate(5deg)}}
 .conf{position:absolute;top:-20px;width:9px;height:14px;border-radius:2px;animation:fall 2.6s linear infinite}
-@keyframes fall{to{transform:translateY(500px) rotate(540deg)}}
+@keyframes fall{to{transform:translateY(calc(100cqh + 40px)) rotate(540deg)}}
 .heart{position:absolute;bottom:-30px;color:#ff8fa3;font-size:30px;animation:rise 3s ease-in infinite}
 @keyframes rise{to{transform:translateY(-480px);opacity:0}}
 
@@ -174,8 +187,10 @@ th:last-child,td:last-child{padding-right:0}
 .sync::before{content:"";width:8px;height:8px;border-radius:50%;background:#b6b4c2}
 .sync.ok::before{background:#16a34a}.sync.off::before{background:#d92d4b}
 .sync.off{color:#b4233d}
+/* short laptop screens: weather icon sits beside its name */
+@media (max-height:780px) and (min-width:601px){.band{display:flex;flex-wrap:wrap;justify-content:center;align-items:center;gap:0 14px}.band .ic{margin:0}.band #fcSub{width:100%}}
 @media (max-width:820px){.fc,.gifcols{grid-template-columns:1fr}header{flex-wrap:wrap}#nav{gap:0}#nav a{padding:6px 8px}}
-@media (max-width:600px){.strip span{display:none}.strip svg{width:32px;height:32px}#status,#nav .sep{display:none}header h1{font-size:20px}.cols .ic{width:60px;height:60px}#hills{height:22.3vw}#setup .note.big{width:120px;height:90px;font-size:20px}.cols b{font-size:11px;text-align:center;line-height:1.2}}
+@media (max-width:600px){#forecast,#turn.on{padding-bottom:64px}.strip span{display:none}.strip svg{width:32px;height:32px}#status,#nav .sep{display:none}header h1{font-size:20px}.cols .ic{width:60px;height:60px}#hills{height:22.3vw}#setup .note.big{width:120px;height:90px;font-size:20px}.cols b{font-size:11px;text-align:center;line-height:1.2}}
 @media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
@@ -203,7 +218,7 @@ th:last-child,td:last-child{padding-right:0}
 <section id="forecast">
   <div class="band" id="fcBand"><div class="ic" id="fcIcon"></div><h2 id="fcName"></h2><div id="fcSub"></div></div>
   <div class="fcw">
-    <div class="gif" id="gif"></div>
+    <div class="gifbox"><div class="gif" id="gif"></div></div>
     <div class="strip" id="strip" role="img"></div>
     <p class="muted" id="fcNote"></p>
     <div class="row"><button class="btn dark" data-go="trend">See trend</button><button class="link go" data-go="setup">Done</button></div>
@@ -327,10 +342,10 @@ function face(cx,cy,m,c='#2b2238'){
   return e+mo+b;
 }
 function iconBody(v){
-  if(v===1)return cloud(0,-10,1,'#5b5f7e')+`<path d="M52 70l-12 18h10l-6 14 18-22h-10l6-10z" fill="#ffd23f"/>`+face(52,56,1,'#fff');
-  if(v===2)return cloud(0,-10,1,'#a8bdd2')+[32,50,68].map((x,i)=>`<path d="M${x} ${80+i%2*4}q-4 8 0 10q4-2 0-10z" fill="#3d8bdb"/>`).join('')+face(52,56,2);
-  if(v===3)return '<g stroke="#c3d3e6" stroke-width="4">'+cloud(-2,0,1.06,'#fff')+'</g>'+cloud(-2,0,1.06,'#fff')+face(52,66,3); /* cloudy: friendly white cloud, barely smiling */
-  if(v===4)return sun(42,38,22,'#ffc53d')+'<g stroke="#c3d3e6" stroke-width="5">'+cloud(8,10,1,'#fff')+'</g>'+cloud(8,10,1,'#fff')+face(62,72,4); /* mostly sunny: half sun, happy cloud */
+  if(v===1)return cloud(0,-10,1,'#5b5f7e')+`<path d="M52 70l-12 18h10l-6 14 18-22h-10l6-10z" fill="#ffd23f"/>`+face(53,47,1,'#fff');
+  if(v===2)return cloud(0,-10,1,'#a8bdd2')+[32,50,68].map((x,i)=>`<path d="M${x} ${80+i%2*4}q-4 8 0 10q4-2 0-10z" fill="#3d8bdb"/>`).join('')+face(53,46,2);
+  if(v===3)return '<g stroke="#c3d3e6" stroke-width="4">'+cloud(-2,0,1.06,'#fff')+'</g>'+cloud(-2,0,1.06,'#fff')+face(54,59,3); /* cloudy: friendly white cloud, barely smiling */
+  if(v===4)return sun(42,38,22,'#ffc53d')+'<g stroke="#c3d3e6" stroke-width="5">'+cloud(8,10,1,'#fff')+'</g>'+cloud(8,10,1,'#fff')+face(61,65,4); /* mostly sunny: half sun, happy cloud */
   return sun(50,50,24,'#ffc53d')+face(50,52,5);
 }
 const icon=(v,attrs='')=>`<svg viewBox="0 0 100 100" ${attrs} aria-hidden="true">${iconBody(v)}</svg>`;
@@ -416,11 +431,11 @@ $('startBtn').onclick=startRound;
    3. Who's next: they call a name, you tap it. Repeat 2 and 3 until everyone is placed.
    cur = whose turn it is (null while drawing or choosing), last = who placed most recently.
    Placed notes can be dragged again to adjust without changing whose turn it is.
-   A note's spot is free: x is 0–1 across the board, y is px from the top.
+   A note's spot is free: x is 0–1 across the board, y is 0–1 down the board (note centre), so it holds at any size.
    Score = x mapped so the middle of Thunderstorm = 1 and the middle of Sunny = 5 (2 decimals). */
 let round=null,timerStart=0;
 const scoreOf=x=>Math.round(Math.max(1,Math.min(5,x*5+0.5))*100)/100;
-const YMIN=0,YMAX=306;
+const halfNote=()=>{const n=document.querySelector('#turn [data-n]');return n?n.offsetHeight/2/$('board').offsetHeight:.1};
 function startRound(){
   const here=team.members.filter(n=>!team.away.includes(n));
   if(!here.length){toast('Everyone is marked away');return}
@@ -428,7 +443,7 @@ function startRound(){
   timerStart=Date.now();go('turn');renderTurn();
 }
 const placedOf=n=>round.placed.find(p=>p.name===n);
-function defaultY(name,x){const near=round.placed.filter(d=>d.name!==name&&Math.abs(d.x-x)<0.05).length;return Math.min(178+near*44,YMAX)}
+function defaultY(name,x){const near=round.placed.filter(d=>d.name!==name&&Math.abs(d.x-x)<0.05).length;return .55+near*halfNote()*1.13}
 function place(name,x,y){
   x=Math.max(0.04,Math.min(0.96,x));
   let p=placedOf(name);
@@ -436,7 +451,7 @@ function place(name,x,y){
     round.last=name;if(round.cur===name)round.cur=null;
     if(!round.cur&&round.waiting.length===1)round.cur=round.waiting[0]; /* only one left: no need to ask */
   }
-  p.y=y!=null?Math.max(YMIN,Math.min(YMAX,y)):(p.y!=null?p.y:defaultY(name,x));
+  const h=halfNote();p.y=Math.max(h,Math.min(1-h,y!=null?y:p.y!=null?p.y:defaultY(name,x)));
   p.x=x;p.v=scoreOf(x);renderTurn();
 }
 const drawing=()=>!!round&&!round.cur&&!round.placed.length;
@@ -470,7 +485,7 @@ function renderTurn(){
   $('hintText').textContent=!waiting.length?'Drag a note to adjust.':cur?'Drag your note onto the board.':last?`Tap the name ${last} calls.`:'';
   $('undoBtn').hidden=!placed.length;$('drawBtn').hidden=!drawing();
   const noteHtml=(n,pos,tag)=>`<${tag} class="note cur${n===cur?' now':''}" data-n="${esc(n)}" style="${pos}--r:${rot(n)}deg;--note:${pal(n)}">${esc(n)}${n===cur?'<span class="up">up now</span>':''}</${tag}>`;
-  $('notes').innerHTML=placed.map(p=>noteHtml(p.name,`left:${p.x*100}%;top:${p.y}px;`,'div')).join('');
+  $('notes').innerHTML=placed.map(p=>noteHtml(p.name,`left:${p.x*100}%;top:${p.y*100}%;`,'div')).join('');
   $('tray').innerHTML=!waiting.length?`<button class="btn dark" id="revealBtn">Reveal team forecast</button>`
     :waiting.map(n=>noteHtml(n,'','button')).join('');
   status();
@@ -486,7 +501,7 @@ $('board').addEventListener('click',e=>{
   if(!round.waiting.length)return;
   if(!round.cur){toast(drawing()?'Pick who goes first':'Tap the next name first');return}
   const r=$('board').getBoundingClientRect();
-  place(round.cur,(e.clientX-r.left)/r.width,e.clientY-r.top-37);
+  place(round.cur,(e.clientX-r.left)/r.width,(e.clientY-r.top)/r.height);
 });
 
 /* drag: grab any note, it stays under your cursor exactly where you grabbed it */
@@ -514,7 +529,7 @@ document.addEventListener('pointerup',e=>{
   if(!dragMoved)return;
   $('drag').style.display='none';
   const r=$('board').getBoundingClientRect(),cx=e.clientX-grab.dx,cy=e.clientY-grab.dy;
-  if(cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom)place(name,(cx-r.left)/r.width,cy-r.top-37);
+  if(cx>=r.left&&cx<=r.right&&cy>=r.top&&cy<=r.bottom)place(name,(cx-r.left)/r.width,(cy-r.top)/r.height);
   else renderTurn();
   setTimeout(()=>dragMoved=false,0);
 });
@@ -527,7 +542,7 @@ document.addEventListener('keydown',e=>{
   const p=placedOf(who);
   if(/^[1-5]$/.test(e.key)){place(who,(+e.key-0.5)/5);return}
   if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();place(who,(p?p.x:0.5)+(e.key==='ArrowRight'?.02:-.02));return}
-  if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(!p)return;e.preventDefault();place(who,p.x,p.y+(e.key==='ArrowDown'?14:-14));return}
+  if(e.key==='ArrowUp'||e.key==='ArrowDown'){if(!p)return;e.preventDefault();place(who,p.x,p.y+(e.key==='ArrowDown'?.035:-.035));return}
   if((e.key==='z'&&(e.metaKey||e.ctrlKey))||e.key==='Backspace'){e.preventDefault();undo();return}
   if(e.key==='Enter'&&!round.waiting.length){reveal();return}
 });
@@ -590,6 +605,11 @@ function showGif(){
   else if(lvl>=4)inner=`<div class="anim bounce">${icon(lvl)}</div>`+(lvl!==5||cat!=='celebrate'?'':Array.from({length:24},(_,k)=>`<span class="conf" style="left:${(k*37)%100}%;background:${['#ffd23f','#e07a5f','#fff','#a8bdd2','#ff9ad5'][k%5]};animation-delay:${-(k%9)*.3}s;animation-duration:${2+(k%4)*.4}s"></span>`).join(''));
   else inner=`<div class="anim sway">${icon(lvl)}</div>`+(lvl===3?'':Array.from({length:8},(_,k)=>`<span class="heart" style="left:${10+k*11}%;animation-delay:${-k*.4}s">♥</span>`).join(''));
   $('gif').innerHTML=inner+`<div class="cap">${esc(cap)}</div><button class="another" id="anotherGif">Another GIF</button>`;
+  const box=$('gif'),img=box.querySelector('img');
+  if(!img){box.style.setProperty('--r',1);return}
+  /* very tall or very wide GIFs stop at these limits and crop a little, so the caption still fits */
+  const fit=()=>{if(img.isConnected&&img.naturalWidth)box.style.setProperty('--r',Math.min(2.2,Math.max(.7,img.naturalWidth/img.naturalHeight)))};
+  if(img.complete)fit();else img.onload=fit;
 }
 $('gif').addEventListener('click',e=>{if(e.target.closest('#anotherGif'))showGif()});
 
